@@ -1,6 +1,6 @@
 # SisPedraCaida-Instaladores — Guia
 
-> **Última atualização deste CLAUDE.md:** 03/11/2026 13:40 (horário local, UTC-3) — **Migrador Galileu removido** (PRD-ICC-INST-01; o tipo `aplicativo` e o `aguardaBackend` seguem no manifesto) · antes (31/10/2026 13:28): instalador do **Migrador
+> **Última atualização deste CLAUDE.md:** 30/12/2026 19:00 (horário local, UTC-3) — **.NET 11** nas guardas e no SDK (PRD-NET11-05 do backend); runner com os SDKs 11 e 10, armadilha **z** · antes (03/11/2026 13:40): **Migrador Galileu removido** (PRD-ICC-INST-01; o tipo `aplicativo` e o `aguardaBackend` seguem no manifesto) · antes (31/10/2026 13:28): instalador do **Migrador
 > Galileu** (`installer/migracao-galileu/`, PRD-MGGINST-01): primeiro instalador de **app de desktop** (sem serviço);
 > manifesto ganha `tipo` e `aguardaBackend` (armadilha **y**) · antes (30/10/2026 17:55): o `PrintMonitorSetup` **escolhe as
 > impressoras da estação** (PRD-PMSEL-INST-02, página "Impressoras desta estação"; `/IMPRESSORAS=`/`/IMPRESSORAPADRAO=`
@@ -88,7 +88,7 @@ installer/
 ├── tefagent/  printmonitor/  totem/   # .iss + includes + build-installer.ps1 (+ payloads fora do git)
 scripts/runner-windows-diagnostico.ps1   # pré-requisitos do runner Windows
 scripts/preparar-runner-windows.ps1      # prepara e registra o runner (admin, idempotente)
-tests/SisPedraCaida.Instaladores.Tests/  # guardas .iss × C# do backend (xUnit, net10.0-windows)
+tests/SisPedraCaida.Instaladores.Tests/  # guardas .iss × C# do backend (xUnit, net11.0-windows)
 artifacts/installer/            # pacotes versionados à força (git add -f) — uma versão só
 docs/                           # RunnerWindowsInstaladores.md · InstaladoresBuildLocalWindows.md
 PRD/                            # TODO → DOING → DONE
@@ -200,3 +200,4 @@ repositório (`m`–`p`).
 | w | `TefAgentSetup` trava em "Elgin TEF HUB"/"E1_Connect" e nunca termina (até 30/10/2026) | O instalador baixava o TEF HUB e o rodava com `/VERYSILENT` e `ewWaitUntilTerminated`; o pacote da Elgin encadeia os instaladores dos componentes, que não obedecem ao silencioso. Desde o PRD-ELGPRE-01 os dois são **pré-requisito bloqueante** no `InitializeSetup` (diálogo com o link da pasta oficial + "Verificar novamente"; silencioso sai com 1), `/SEMTEFHUB=1` é aceito e ignorado. Nunca `Exec` de instalador de terceiro: guarda `TefAgentPreRequisitosElginGuardTests` |
 | y | Instalador novo cujo código ainda não chegou à `dev`/`prod` do backend: `ci.yml` vermelho e `empacotar` reprovando "Fonte incompleta" em todo dispatch | Campo **`aguardaBackend`** na linha do manifesto (o PR do backend; PRD-MGGINST-01). Com ele, projeto ausente de `src/` não reprova a guarda (sem ele, reprova), as guardas do lado do backend só rodam com o projeto presente, e o job `matriz` tira a linha com `::warning::` citando o PR — nunca em silêncio (armadilha h). Retire o campo **só depois** de a `prod` do backend ter o código. App de desktop (sem `UseWindowsService`) vai com `"tipo": "aplicativo"`: a guarda exige o `.csproj` em `src/` e que ele **não** seja serviço. Migrador Galileu: na `dev` do backend desde 31/10/2026 (#1396 de lá), falta a `prod` |
 | x | Guardas do PrintMonitor não compilam na promoção para a `prod` (`SelecaoImpressorasEstacao` / `SetupParameters.SelecaoImpressoras` não existem), ou o técnico escolhe impressoras no wizard e a estação não as grava | A página "Impressoras desta estação" (PRD-PMSEL-INST-02) consome o contrato do PRD-PMSEL-AG-01 do backend (#1348, `dev` de lá em 29/10/2026): o `Setup.exe` antigo ignora `ImpressorasHabilitadas`/`ImpressoraPadrao` em silêncio. É o inverso da regra de sempre: aqui o `.iss` depende do C#, então a promoção `dev` → `prod` **deste** repo vai **depois** da promoção do backend que leve o #1348. Conferir com `dotnet test … -p:BackendDir=<worktree do backend na origin/prod>/` |
+| z | Job `testar` reprova com "nenhum SDK compatível" ou `empacotar` da `prod` falha no `dotnet publish` depois do .NET 11 | As guardas resolvem o SDK pelo `global.json` **daqui** (`11.0.100`); o empacotamento, pelo do SHA do backend (`10.0.300` na `prod`, até a promoção). O runner precisa dos **dois** SDKs. O projeto de guardas em `net11.0-windows` compila contra os dois backends (97 testes verdes com cada um em 30/12/2026); o contrário não compila |

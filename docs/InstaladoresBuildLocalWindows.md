@@ -34,14 +34,14 @@ outra coisa (conta de serviço, ACL, registro do runner), abra
 | Pré-requisito | Como obter | Por que |
 |---|---|---|
 | **Windows 10/11 ou Server 2022, x64** | — | o ISCC é Windows-only, e o `Setup.exe` (WinForms) e o `app.manifest` só se validam em Windows real |
-| **.NET SDK 10** | `winget install --id Microsoft.DotNet.SDK.10 --scope machine` | `dotnet publish` dos projetos. A versão é resolvida pelo [`global.json`](../global.json) (`10.0.300`, `rollForward: latestMinor`) — o diagnóstico roda `dotnet --version` **na raiz do repo**, que é o que prova a compatibilidade, e não só "existe algum dotnet" |
+| **.NET SDK 11** | `winget install --id Microsoft.DotNet.SDK.11 --scope machine` (e o **SDK 10** ao lado, enquanto a `prod` do backend estiver em .NET 10: o worktree empacotado usa o `global.json` do próprio backend) | `dotnet publish` dos projetos. A versão é resolvida pelo [`global.json`](../global.json) (`11.0.100`, `rollForward: latestMinor`) — o diagnóstico roda `dotnet --version` **na raiz do repo**, que é o que prova a compatibilidade, e não só "existe algum dotnet" |
 | **Inno Setup 6.1+** | `winget install --id JRSoftware.InnoSetup --scope machine` | compila os `.iss`. **6.1 é piso**, não preferência: o instalador do TEF usa `CreateDownloadPage`/`DownloadTemporaryFile` para o pré-requisito do Elgin TEF HUB |
 | ↳ **`BrazilianPortuguese.isl`** | reinstalar o Inno com os idiomas | os três `.iss` declaram pt-BR; sem o arquivo o ISCC reprova |
 | **PowerShell 7 (`pwsh`)** | MSI da release oficial (`PowerShell-X.Y.Z-win-x64.msi`) — **não** `winget … --scope machine`, que é MSIX e remove o pwsh da Store (armadilha r) | os `build-installer.ps1` e o [`Empacotamento.psm1`](../installer/common/Empacotamento.psm1). O 5.1 que vem no Windows **não serve** — ver §4 |
 | **Git for Windows** | `winget install --id Git.Git --scope machine` | o script materializa o repositório **inteiro** num worktree |
 | ↳ `git config --global core.longpaths true` | como a conta que vai buildar | sem isso o `git worktree add` morre com `Filename too long` nos PRDs de caminho comprido |
 | **`LongPathsEnabled = 1`** | `Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 1 -Type DWord` (admin) | não é bloqueante com clone curto, mas protege a limpeza do worktree por `Remove-Item` |
-| **Clone em caminho curto** | ex.: `C:\repos\sispedracaida\SisPedraCaida-Backend` | **o que mais reprova.** O MSBuild segue preso a **259** caracteres mesmo com `LongPathsEnabled`, e o caminho mais fundo é o `obj\Release\net10.0-windows\win-x64\refint\<projeto>.dll` **dentro do worktree**: com base longa o `dotnet publish` morre com `MSB3030 … apphost.exe … not found` |
+| **Clone em caminho curto** | ex.: `C:\repos\sispedracaida\SisPedraCaida-Backend` | **o que mais reprova.** O MSBuild segue preso a **259** caracteres mesmo com `LongPathsEnabled`, e o caminho mais fundo é o `obj\Release\net11.0-windows\win-x64\refint\<projeto>.dll` **dentro do worktree**: com base longa o `dotnet publish` morre com `MSB3030 … apphost.exe … not found` |
 | **Pester** | já vem no Windows (3.4, em `C:\Program Files\WindowsPowerShell\Modules`) | roda os testes do `Empacotamento.psm1`; o módulo aceita 3.4 ou 5 |
 | **Payload do QZ Tray** — só PrintMonitor | 1 `.exe` + `payload.sha256` em [`installer/printmonitor/payload/`](../installer/printmonitor/payload/) | o `PrintMonitorSetup` embute e executa o QZ Tray na estação; o binário **não é versionado** |
 | **~500 MB livres por serviço** | — | o publish é self-contained `win-x64` (runtime embutido) |
@@ -85,7 +85,7 @@ Runner Windows dos instaladores — diagnóstico
   [OK   ] Sistema operacional          Microsoft Windows NT 10.0.26300.0
   [OK   ] LongPathsEnabled             1
   [FALHA] PowerShell 7 (pwsh)          ausente (esta sessão: 5.1.26100.9711). MSI da release oficial (PowerShell-X.Y.Z-win-x64.msi) ou scripts\preparar-runner-windows.ps1 — NÃO o winget de máquina (MSIX; armadilha r)
-  [OK   ] .NET SDK (global.json)       10.0.402
+  [OK   ] .NET SDK (global.json)       11.0.101
   [OK   ] Git                          git version 2.56.0.windows.2
   [OK   ] git core.longpaths (global)  true
   [FALHA] Inno Setup (ISCC)            não encontrado para <conta>. winget install --id JRSoftware.InnoSetup --scope machine
@@ -233,7 +233,7 @@ Get-FileHash artifacts\installer\TefAgentSetup-3.10.0.exe -Algorithm SHA256
 | ISCC reclama de idioma | falta `Languages\BrazilianPortuguese.isl` | reinstalar o Inno com os idiomas |
 | `… é obrigatório e o pacote não sai sem ele` | payload obrigatório ausente (WebView2 do totem) | montar a pasta com o `.exe` + `.sha256`, ou passar `-WebView2BootstrapperPath` |
 | hash divergente no payload | binário trocado sem atualizar o `.sha256` | conferir a origem e regravar o `.sha256` (nunca "ajustar" o hash para o que saiu) |
-| `nenhum SDK compatível com 10.0.300` | SDK fora do `global.json` | `winget install --id Microsoft.DotNet.SDK.10 --scope machine` |
+| `nenhum SDK compatível com 11.0.100` (ou `10.0.300`, na `prod` ainda em .NET 10) | SDK fora do `global.json` | `winget install --id Microsoft.DotNet.SDK.11 --scope machine` (ou `.10`) |
 | exceção de `git` logo no início, só no 5.1 | `pwsh` 7 ausente | instalar o PowerShell 7 e repetir com `pwsh` |
 
 ---

@@ -17,7 +17,7 @@
 Os workflows dos outros três repositórios rodam no `[self-hosted, sispedracaida]`, que é **Linux** (e,
 numa conta pessoal, runner é **por repositório**: aqueles não servem a este — os jobs leves daqui rodam
 no `ubuntu-latest`). O ISCC (Inno
-Setup 6) só existe para Windows, e os `Setup.exe`/bandeja são `net10.0-windows` — o empacotamento
+Setup 6) só existe para Windows, e os `Setup.exe`/bandeja são `net11.0-windows` — o empacotamento
 precisa de um Windows de verdade (decisão **D1**: self-hosted, sem minutos pagos; Wine foi descartado
 porque o `app.manifest` precisa ser validado num Windows real, armadilha #104).
 
@@ -49,7 +49,8 @@ Tudo **em escopo de máquina**: o serviço do runner roda com outra conta, e o q
 usuário* por quem preparou a máquina **não existe para ela**. É a causa nº 1 de "ISCC não encontrado".
 
 ```powershell
-winget install --id Microsoft.DotNet.SDK.10 --scope machine
+winget install --id Microsoft.DotNet.SDK.11 --scope machine
+winget install --id Microsoft.DotNet.SDK.10 --scope machine   # até a prod do backend chegar ao .NET 11
 winget install --id Git.Git --scope machine
 winget install --id JRSoftware.InnoSetup --scope machine
 # PowerShell 7: MSI da release oficial (PowerShell-X.Y.Z-win-x64.msi), msiexec /qn ADD_PATH=1
@@ -70,9 +71,14 @@ git config --system core.longpaths true
 > `--system` (não `--global`) vale para todas as contas, inclusive a do serviço. O job de
 > empacotamento ainda liga `core.longpaths` por `GIT_CONFIG_*`, mas o `actions/checkout` roda antes.
 
-⚠️ **O SDK precisa casar com o [`global.json`](../global.json)** (`10.0.300`, `rollForward:
+⚠️ **O SDK precisa casar com o [`global.json`](../global.json)** (`11.0.100`, `rollForward:
 latestMinor`, o mesmo do backend) — o diagnóstico roda `dotnet --version` **na raiz do checkout do
 backend** justamente para isso.
+
+⚠️ **Durante a virada para o .NET 11, o runner precisa dos dois SDKs (11 e 10), lado a lado.** As guardas
+rodam na raiz deste repo e exigem o 11; o empacotamento publica dentro do worktree do backend e usa o
+`global.json` do SHA empacotado, que na `prod` segue em `10.0.300` até a promoção. Remover o 10 antes disso
+derruba a reemissão de prod; sem o 11, o job `testar` reprova em todos os canais.
 
 ## 4. Registrar o runner
 
