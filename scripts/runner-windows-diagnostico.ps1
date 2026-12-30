@@ -119,7 +119,7 @@ if ($ehWindows -and [System.Environment]::Is64BitOperatingSystem) {
     Add-Resultado 'Sistema operacional' 'OK' ([System.Environment]::OSVersion.VersionString)
 }
 else {
-    Add-Resultado 'Sistema operacional' 'FALHA' 'Exige Windows x64: o ISCC e os executáveis net10.0-windows só existem lá.'
+    Add-Resultado 'Sistema operacional' 'FALHA' 'Exige Windows x64: o ISCC e os executáveis net11.0-windows só existem lá.'
 }
 
 $identidade = [System.Security.Principal.WindowsIdentity]::GetCurrent()
@@ -170,7 +170,25 @@ if ($sdk) {
 else {
     $exigido = ''
     try { $exigido = (Get-Content (Join-Path $backendRoot 'global.json') -Raw | ConvertFrom-Json).sdk.version } catch { }
-    Add-Resultado '.NET SDK (global.json)' 'FALHA' "nenhum SDK compatível com $exigido. winget install --id Microsoft.DotNet.SDK.10 --scope machine"
+    Add-Resultado '.NET SDK (global.json)' 'FALHA' "nenhum SDK compatível com $exigido. winget install --id Microsoft.DotNet.SDK.$(([string]$exigido -split '\.')[0]) --scope machine"
+}
+
+# As guardas (`dotnet test`) rodam na raiz DESTE repositório e resolvem o SDK pelo global.json daqui, que
+# pode estar à frente do backend empacotado (a `prod` de lá só muda de versão na promoção).
+Push-Location $repoRoot
+try {
+    $sdkGuardas = Get-PrimeiraLinha 'dotnet' @('--version')
+}
+finally {
+    Pop-Location
+}
+if ($sdkGuardas) {
+    Add-Resultado '.NET SDK (guardas)' 'OK' $sdkGuardas
+}
+else {
+    $exigido = ''
+    try { $exigido = (Get-Content (Join-Path $repoRoot 'global.json') -Raw | ConvertFrom-Json).sdk.version } catch { }
+    Add-Resultado '.NET SDK (guardas)' 'FALHA' "nenhum SDK compatível com $exigido. winget install --id Microsoft.DotNet.SDK.$(([string]$exigido -split '\.')[0]) --scope machine"
 }
 
 $git = Get-PrimeiraLinha 'git' @('--version')
@@ -283,7 +301,7 @@ $maiorProjeto = ($projetos | ForEach-Object { $_.Name.Length } | Measure-Object 
 # Pior caso do MSBuild dentro do worktree do workflow (`<base>\<servico>-<sha7>\wt\...`): o assembly
 # de referência intermediário do projeto de nome mais longo, que é o caminho mais fundo do obj/.
 $piorCaso = $BaseDir.TrimEnd('\') + '\' + ('x' * $maiorServico) + '-0000000\wt\src\' + ('x' * $maiorProjeto) +
-    '\obj\Release\net10.0-windows\win-x64\refint\' + ('x' * $maiorProjeto) + '.dll'
+    '\obj\Release\net11.0-windows\win-x64\refint\' + ('x' * $maiorProjeto) + '.dll'
 $folga = $limiteCaminho - $piorCaso.Length
 if ($folga -ge 20) {
     Add-Resultado 'Caminho dos worktrees' 'OK' "base '$BaseDir': pior caso $($piorCaso.Length) de $limiteCaminho caracteres (folga $folga)."

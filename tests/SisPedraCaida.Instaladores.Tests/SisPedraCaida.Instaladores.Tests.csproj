@@ -15,7 +15,9 @@
     exige o runtime Microsoft.WindowsDesktop.App — estes testes só rodam no Windows.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- net11 referencia tanto o backend já migrado quanto o da `prod` ainda em net10: a reemissão de prod
+         roda estas guardas contra um backend atrás da `dev` (armadilha u). O contrário não compila. -->
+    <TargetFramework>net11.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -66,7 +68,7 @@
 
   <!--
     Totem (PRD-TOTEMINST-01): o Totem.iss espelha nome do serviço, executáveis, pasta de dados, códigos de
-    saída e parâmetros do Setup.exe, a rota da sonda e a normalização da URL. Agent e Setup são net10.0 puro,
+    saída e parâmetros do Setup.exe, a rota da sonda e a normalização da URL. Agent e Setup são net11.0 puro,
     consumíveis daqui como o PrintMonitor.Setup. A casca (SisPedraCaida.Totem.Shell) NUNCA entra aqui: ela é
     WinForms com WebView2, sem decisão, e o backend proíbe teste que a referencie (TotemArchitectureTests).
   -->

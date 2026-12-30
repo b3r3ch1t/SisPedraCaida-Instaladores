@@ -30,7 +30,7 @@ namespace SisPedraCaida.Instaladores.Tests;
 public class InstaladoresUpgradeArchitectureTests
 {
     /// <summary>Instaladores sob a política (pasta e arquivo principal).</summary>
-    public static TheoryData<string, string> Instaladores => new()
+    public static TheoryData<string, string> Instaladores { get; } = new()
     {
         { "tefagent", "TefAgent.iss" },
         { "printmonitor", "PrintMonitor.iss" },
@@ -41,7 +41,7 @@ public class InstaladoresUpgradeArchitectureTests
     /// Agentes mais os aplicativos de desktop, que seguem a política de downgrade e de <c>%PROGRAMDATA%</c>. Hoje não há
     /// aplicativo: o Migrador Galileu foi removido (PRD-ICC-INST-01), mas o tipo segue aceito no manifesto.
     /// </summary>
-    public static TheoryData<string, string> InstaladoresEAplicativos => new()
+    public static TheoryData<string, string> InstaladoresEAplicativos { get; } = new()
     {
         { "tefagent", "TefAgent.iss" },
         { "printmonitor", "PrintMonitor.iss" },

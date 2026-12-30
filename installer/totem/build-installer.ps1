@@ -142,7 +142,7 @@ $exigidosLocais = @(
 )
 
 # O Setup vem PRIMEIRO: ele referencia o agente, então a publicação dele já traz os binários comuns.
-# A casca vem por ÚLTIMO: é a única net10.0-windows (WinForms + WebView2) e traz por cima o runtime
+# A casca vem por ÚLTIMO: é a única net11.0-windows (WinForms + WebView2) e traz por cima o runtime
 # de desktop — publicada antes, ela teria o que é só dela sobrescrito por nada, mas a ordem documenta
 # qual é a raiz do layout (a mesma do publicador do TEF).
 $projetos = @(
